@@ -1,0 +1,13 @@
+IP Geolocation by DB-IP (https://db-ip.com/).
+
+Country.mmdb is the December 2026 DB-IP IP to Country Lite MMDB, decompressed
+and renamed without modifying the database. DB-IP makes this data available
+under the Creative Commons Attribution 4.0 International license.
+Source: https://db-ip.com/db/download/ip-to-country-lite
+License: https://creativecommons.org/licenses/by/4.0/
+
+geoip.dat and geoip-only-cn-private.dat are the unmodified files from the
+v2fly/geoip release 202612050636, which converts DB-IP Country Lite data to
+V2Ray's routing data format and includes private network rules.
+Source: https://github.com/v2fly/geoip/releases/tag/202612050636
+License: https://creativecommons.org/licenses/by-sa/4.0/

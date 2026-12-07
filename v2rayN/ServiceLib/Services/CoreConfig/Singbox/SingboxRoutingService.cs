@@ -8,6 +8,8 @@ public partial class CoreConfigSingboxService
         {
             _coreConfig.route.final = Global.ProxyTag;
             var simpleDnsItem = context.SimpleDnsItem;
+            var routing = context.RoutingItem;
+            var userRules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
 
             var defaultDomainResolverTag = Global.SingboxDirectDNSTag;
             var dialDnsStrategy = GetDefaultDomainResolverStrategy();
@@ -115,6 +117,7 @@ public partial class CoreConfigSingboxService
             var disableDnsHijack = string.Equals(_config.TunModeItem.DnsMode, "disabled", StringComparison.OrdinalIgnoreCase);
             if (_config.Inbound.First().SniffingEnabled)
             {
+                AddAppDirectIpv6Fallback(userRules);
                 _coreConfig.route.rules.Add(new()
                 {
                     action = "sniff"
@@ -242,8 +245,7 @@ public partial class CoreConfigSingboxService
             });
 
             var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
-            var routing = context.RoutingItem;
-            if (routing.DomainStrategy4Singbox.IsNotEmpty())
+            if (routing?.DomainStrategy4Singbox.IsNotEmpty() == true)
             {
                 domainStrategy = routing.DomainStrategy4Singbox;
             }
@@ -258,27 +260,18 @@ public partial class CoreConfigSingboxService
             }
 
             var ipRules = new List<RulesItem>();
-            if (routing != null)
+            foreach (var item1 in userRules)
             {
-                var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet);
-                foreach (var item1 in rules ?? [])
+                if (!item1.Enabled || item1.RuleType == ERuleType.DNS)
                 {
-                    if (!item1.Enabled)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    if (item1.RuleType == ERuleType.DNS)
-                    {
-                        continue;
-                    }
+                GenRoutingUserRule(item1);
 
-                    GenRoutingUserRule(item1);
-
-                    if (item1.Ip?.Count > 0)
-                    {
-                        ipRules.Add(item1);
-                    }
+                if (item1.Ip?.Count > 0)
+                {
+                    ipRules.Add(item1);
                 }
             }
             if (_config.RoutingBasicItem.DomainStrategy == Global.IPIfNonMatch)
@@ -294,6 +287,64 @@ public partial class CoreConfigSingboxService
         {
             Logging.SaveLog(_tag, ex);
         }
+    }
+
+    private void AddAppDirectIpv6Fallback(List<RulesItem> userRules)
+    {
+        if (!context.IsWindows || !context.IsTunEnabled || !_config.TunModeItem.AutoRoute || !_config.TunModeItem.EnableIPv6Address)
+        {
+            return;
+        }
+
+        var claimedNames = new HashSet<string>(StringComparer.Ordinal);
+        var directNames = new List<string>();
+        foreach (var rule in userRules.Where(r => r.Enabled && r.RuleType != ERuleType.DNS))
+        {
+            // Only rules at the head of the profile can run before sniffing without jumping a user rule.
+            if ((rule.Remarks, rule.OutboundTag) is not ((Global.AppRoutingDirectRemarks, Global.DirectTag) or (Global.AppRoutingProxyRemarks, Global.ProxyTag))
+                || rule.Process is not { Count: > 0 } processes || processes.Any(p => p.Contains('/') || p.Contains('\\'))
+                || rule.Domain?.Count > 0 || rule.Ip?.Count > 0 || rule.InboundTag?.Count > 0 || rule.Protocol?.Count > 0
+                || rule.Port.IsNotEmpty() || rule.Network.IsNotEmpty())
+            {
+                break;
+            }
+
+            foreach (var name in processes.Select(Utils.GetExeName).Where(claimedNames.Add))
+            {
+                if (rule.OutboundTag == Global.DirectTag)
+                {
+                    directNames.Add(name);
+                }
+            }
+        }
+        if (directNames.Count == 0)
+        {
+            return;
+        }
+
+        // A TUN TCP sniff can complete the client's handshake before the outbound dial fails.
+        _coreConfig.route.rules.Add(new()
+        {
+            type = "logical",
+            mode = "and",
+            action = "reject",
+            no_drop = true,
+            rules =
+            [
+                new()
+                {
+                    inbound = ["tun"],
+                    clash_mode = nameof(ERuleMode.Rule),
+                    process_name = directNames,
+                    network = ["tcp"],
+                    port = [80, 443],
+                    ip_cidr = ["2000::/3"],
+                    default_interface_address = ["0.0.0.0/0"],
+                },
+                // Include ULA sources for IPv6 egress through NAT66.
+                new() { default_interface_address = ["2000::/3", "fc00::/7"], invert = true },
+            ],
+        });
     }
 
     private static string ToSingleAddressPrefix(string address)

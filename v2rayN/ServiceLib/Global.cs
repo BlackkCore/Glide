@@ -86,6 +86,8 @@ public class Global
     public const string DefaultXhttpMode = "auto";
     public const string ProxyTag = "proxy";
     public const string DirectTag = "direct";
+    public const string AppRoutingDirectRemarks = "Glide: apps direct";
+    public const string AppRoutingProxyRemarks = "Glide: apps through proxy";
     public const string BlockTag = "block";
     public const string DnsOutboundTag = "dns";
     public const string DnsTag = "dns-module";

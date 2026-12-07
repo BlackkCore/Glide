@@ -2388,6 +2388,33 @@
   <data name="TbAppRouting" xml:space="preserve">
     <value>مسیر برنامه‌ها</value>
   </data>
+  <data name="TbRemoveAppRule" xml:space="preserve">
+    <value>حذف قانون</value>
+  </data>
+  <data name="TbUndoAppRule" xml:space="preserve">
+    <value>واگرد</value>
+  </data>
+  <data name="TipAppRuleRemoved" xml:space="preserve">
+    <value>«{0}» اکنون از پروفایل مسیریابی فعال پیروی می‌کند.</value>
+  </data>
+  <data name="TbAssignedAppsOnly" xml:space="preserve">
+    <value>فقط برنامه‌های دارای قانون</value>
+  </data>
+  <data name="TbAppRoutingUseProfile" xml:space="preserve">
+    <value>طبق پروفایل مسیریابی</value>
+  </data>
+  <data name="TipNoAssignedApps" xml:space="preserve">
+    <value>هیچ قانون ویژه‌ای برای برنامه‌ها وجود ندارد. برای انتخاب برنامه، فیلتر برنامه‌های دارای قانون را خاموش کنید.</value>
+  </data>
+  <data name="TipNoMatchingApps" xml:space="preserve">
+    <value>برنامه‌ای پیدا نشد. عبارت دیگری جستجو کنید یا فایل برنامه را انتخاب کنید.</value>
+  </data>
+  <data name="TipAppRoutingChoose" xml:space="preserve">
+    <value>برنامه‌ها را برای اتصال مستقیم یا از طریق پراکسی انتخاب کنید. برنامه‌های بدون قانون از پروفایل مسیریابی فعال پیروی می‌کنند.</value>
+  </data>
+  <data name="TipAppRuleUndoUnavailable" xml:space="preserve">
+    <value>پروفایل مسیریابی تغییر کرده است. دیگر نمی‌توان این حذف را لغو کرد.</value>
+  </data>
   <data name="TipAppRouting" xml:space="preserve">
     <value>برنامه‌هایی را که اکنون باز هستند تیک بزنید و انتخاب کنید اینترنت آن‌ها از چه مسیری رد شود. این قانون‌ها اول فهرست مسیریابی فعلی اضافه می‌شوند و همان موقع اعمال می‌شوند.</value>
   </data>
@@ -2398,7 +2425,7 @@
     <value>مستقیم</value>
   </data>
   <data name="TbRemoveAppRules" xml:space="preserve">
-    <value>پاک کردن قانون برنامه‌ها</value>
+    <value>حذف همهٔ قانون‌های برنامه‌ها</value>
   </data>
   <data name="TipAppRulesNow" xml:space="preserve">
     <value>از طریق پروکسی: {0}

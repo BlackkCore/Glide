@@ -2397,6 +2397,33 @@ Its connection will stop and Glide will take over.</value>
   <data name="TbAppRouting" xml:space="preserve">
     <value>Choose apps for routing</value>
   </data>
+  <data name="TbRemoveAppRule" xml:space="preserve">
+    <value>Remove rule</value>
+  </data>
+  <data name="TbUndoAppRule" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="TipAppRuleRemoved" xml:space="preserve">
+    <value>{0} now follows the active routing profile.</value>
+  </data>
+  <data name="TbAssignedAppsOnly" xml:space="preserve">
+    <value>Assigned apps only</value>
+  </data>
+  <data name="TbAppRoutingUseProfile" xml:space="preserve">
+    <value>Use routing profile</value>
+  </data>
+  <data name="TipNoAssignedApps" xml:space="preserve">
+    <value>No app-specific rules. Turn off Assigned apps only to choose an app.</value>
+  </data>
+  <data name="TipNoMatchingApps" xml:space="preserve">
+    <value>No matching apps. Try another search or browse for an app.</value>
+  </data>
+  <data name="TipAppRoutingChoose" xml:space="preserve">
+    <value>Select apps to route Direct or Through Proxy. Apps without an assignment follow the active routing profile.</value>
+  </data>
+  <data name="TipAppRuleUndoUnavailable" xml:space="preserve">
+    <value>The routing profile changed. This removal can no longer be undone.</value>
+  </data>
   <data name="TipAppRouting" xml:space="preserve">
     <value>Tick apps that are running now, then choose where their traffic goes. This adds rules at the top of the current routing and applies at once.</value>
   </data>
@@ -2407,7 +2434,7 @@ Its connection will stop and Glide will take over.</value>
     <value>Direct</value>
   </data>
   <data name="TbRemoveAppRules" xml:space="preserve">
-    <value>Remove app rules</value>
+    <value>Remove all app rules</value>
   </data>
   <data name="TipAppRulesNow" xml:space="preserve">
     <value>Through proxy: {0}

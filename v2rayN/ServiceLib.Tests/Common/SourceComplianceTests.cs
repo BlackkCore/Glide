@@ -82,14 +82,15 @@ public class SourceComplianceTests
     }
 
     [Test]
-    public async Task GeoLiteData_IsLeftOutOfPublicPackages_ByDefault_WithAnOverrideSwitch()
+    public async Task RoutingDataEdition_UsesReviewedFiles_AndLeavesTheStandardPackageUnchanged()
     {
         var release = Read(".github", "workflows", "build-windows-desktop.yml");
         var zip = Read(".github", "workflows", "package-zip.yml");
-        await Regex.IsMatch(release, @"bundle_geolite_data:[\s\S]*?type: boolean\s+default: false").Should().BeTrue();
-        await Regex.IsMatch(zip, @"bundle_geolite_data:[^\n]*\n\s+required: false\s+type: boolean\s+default: false").Should().BeTrue();
-        await zip.Contains("if: ${{ !inputs.bundle_geolite_data }}").Should().BeTrue();
-        await release.Contains("bundle_geolite_data: ${{ inputs.bundle_geolite_data }}").Should().BeTrue();
+        await release.Contains("bundle_routing_data: ${{ inputs.bundle_routing_data }}").Should().BeTrue();
+        await zip.Contains("matrix.arch == 'x64' && inputs.bundle_routing_data").Should().BeTrue();
+        await zip.Contains("routing-data.py stage").Should().BeTrue();
+        await release.Contains("routing-data.py verify").Should().BeTrue();
+        await release.Contains("unexpected IP-to-country data in the standard package").Should().BeTrue();
     }
 
     [Test]
@@ -99,7 +100,6 @@ public class SourceComplianceTests
         await zip.Contains("-iname 'EnableLoopback.exe' -delete").Should().BeTrue();
         await zip.Contains("EnableLoopback.exe must not ship").Should().BeTrue();
         await Read(".github", "workflows", "build-windows-desktop.yml").Contains("EnableLoopback").Should().BeTrue();
-        await Read(".github", "workflows", "build-windows-desktop.yml").Contains("GeoLite-derived data files must not ship").Should().BeTrue();
         await Read("scripts", "source", "make-source-bundle.mjs").Contains("id: 'EnableLoopback.exe'").Should().BeFalse();
     }
 

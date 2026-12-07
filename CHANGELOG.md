@@ -2,6 +2,18 @@
 
 All notable changes to Glide. The format follows [Keep a Changelog](https://keepachangelog.com/); versions follow the release tags. Glide is built on [v2rayN](https://github.com/2dust/v2rayN); upstream's own changes are merged in and are not listed here.
 
+## [1.1.2]
+
+### Added
+
+- An x64 portable edition with DB-IP-based country and routing data. The standard installer and portable packages retain on-demand downloads.
+- Split Tunneling now shows each app's assignment, with search, an assigned-apps filter, individual rule removal, and Undo. The bulk removal action asks for confirmation.
+
+### Fixed
+
+- On Windows TUN, Direct apps can fall back to IPv4 when the default interface has IPv4 and lacks a routable IPv6 address. Glide fails the affected IPv6 web connection before TCP sniffing completes the handshake.
+- A removed app rule now visibly falls back to the active routing profile. The app disappears from the assigned-only view and remains discoverable in the full app list.
+
 ## [1.1.1] - 2026-11-25
 
 ### Fixed

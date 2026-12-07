@@ -7010,6 +7010,24 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("TbRemoveAppRules", resourceCulture);
             }
         }
+
+        public static string TbRemoveAppRule => ResourceManager.GetString("TbRemoveAppRule", resourceCulture);
+
+        public static string TbUndoAppRule => ResourceManager.GetString("TbUndoAppRule", resourceCulture);
+
+        public static string TipAppRuleRemoved => ResourceManager.GetString("TipAppRuleRemoved", resourceCulture);
+
+        public static string TbAssignedAppsOnly => ResourceManager.GetString("TbAssignedAppsOnly", resourceCulture);
+
+        public static string TbAppRoutingUseProfile => ResourceManager.GetString("TbAppRoutingUseProfile", resourceCulture);
+
+        public static string TipNoAssignedApps => ResourceManager.GetString("TipNoAssignedApps", resourceCulture);
+
+        public static string TipNoMatchingApps => ResourceManager.GetString("TipNoMatchingApps", resourceCulture);
+
+        public static string TipAppRoutingChoose => ResourceManager.GetString("TipAppRoutingChoose", resourceCulture);
+
+        public static string TipAppRuleUndoUnavailable => ResourceManager.GetString("TipAppRuleUndoUnavailable", resourceCulture);
         
         /// <summary>
         ///   Through proxy: {0} Direct: {1}

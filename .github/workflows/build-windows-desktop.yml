@@ -1,7 +1,7 @@
 name: release Glide for Windows
 
 # Builds Glide for 64-bit (x64) and 32-bit (x86) Windows.
-# Run it from the Actions tab with a release tag (e.g. 1.1.1) to build, sign and publish.
+# Run it from the Actions tab with a release tag (e.g. v1.1.2) to build and verify a draft.
 #
 # The release is a DRAFT from the first job until the last: draft-release creates it, every upload goes to the draft,
 # verify-release-sources checks the assets, the signatures and the contents of the draft, and only then does publish
@@ -11,11 +11,16 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag, e.g. 1.1.1 (empty = build only)'
+        description: 'Release tag, e.g. v1.1.2 (empty = build only)'
         required: false
         type: string
-      bundle_geolite_data:
-        description: 'Ship geoip.dat, Country.mmdb, geoip-only-cn-private.dat and geoip.metadb (off by decision: Glide downloads them in the app)'
+      bundle_routing_data:
+        description: 'Add the x64 portable edition with DB-IP-based routing data to the same release'
+        required: false
+        type: boolean
+        default: true
+      publish_release:
+        description: 'Publish the verified draft after final maintainer approval'
         required: false
         type: boolean
         default: false
@@ -42,6 +47,12 @@ jobs:
     if: inputs.release_tag != ''
     runs-on: ubuntu-latest
     steps:
+    - name: Checkout release notes
+      uses: actions/checkout@v7
+      with:
+        sparse-checkout: docs/release-notes
+        persist-credentials: false
+
     - name: Create the draft release
       shell: bash
       env:
@@ -49,12 +60,16 @@ jobs:
         TAG: ${{ inputs.release_tag }}
       run: |
         set -euo pipefail
+        [[ "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag: $TAG"; exit 1; }
+        notes=docs/release-notes/${TAG#v}.md
         if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
           [[ "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" == true ]] || { echo "release $TAG is already published"; exit 1; }
           # A draft left by an earlier run targets that run's commit, and the tag is created from it on publish: move it.
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
         else
-          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "$TAG" --notes ""
+          flags=(--notes "")
+          if [[ -f "$notes" ]]; then flags=(--notes-file "$notes"); fi
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "$TAG" "${flags[@]}"
         fi
 
   public-key:
@@ -85,7 +100,7 @@ jobs:
     with:
       release_tag: ${{ inputs.release_tag }}
       arches: '["x64", "x86"]'
-      bundle_geolite_data: ${{ inputs.bundle_geolite_data }}
+      bundle_routing_data: ${{ inputs.bundle_routing_data }}
     secrets:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
@@ -110,7 +125,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.release_tag }}
-      BUNDLE_GEO: ${{ inputs.bundle_geolite_data }}
+      BUNDLE_ROUTING_DATA: ${{ inputs.bundle_routing_data }}
       # The one GPG release key (public information; see upload-sign.yml). Signatures must come from this key, not just any key the release carries.
       GLIDE_GPG_FINGERPRINT: 218B01F25642A7A391BFCC867D63C285D10463CB
     steps:
@@ -151,15 +166,24 @@ jobs:
         # Update signature (S-02): each zip against the key built into the app.
         sed -n '/^[[:space:]]*-----BEGIN PUBLIC KEY-----/,/^[[:space:]]*-----END PUBLIC KEY-----/p' v2rayN/ServiceLib/Common/UpdateSignatureKey.cs | tr -d '\r' | sed 's/^[[:space:]]*//' > "$RUNNER_TEMP/pub.pem"
         [[ -s "$RUNNER_TEMP/pub.pem" ]] || { echo "no embedded update public key"; exit 1; }
-        for z in dl/Glide-windows-x64.zip dl/Glide-windows-x86.zip; do
+        standard_zips=(dl/Glide-windows-x64.zip dl/Glide-windows-x86.zip)
+        data_zip=dl/Glide-windows-x64-with-routing-data.zip
+        zips=("${standard_zips[@]}")
+        if [[ "$BUNDLE_ROUTING_DATA" == true ]]; then
+          zips+=("$data_zip")
+          python3 scripts/release/routing-data.py verify "${standard_zips[0]}" "$data_zip"
+        elif [[ -e "$data_zip" || -e "$data_zip.sig" || -e "$data_zip.sig256" ]]; then
+          echo "Remove the routing-data ZIP and its signatures from this draft before retrying with the edition disabled"
+          exit 1
+        fi
+        for z in "${zips[@]}"; do
           openssl dgst -sha256 -verify "$RUNNER_TEMP/pub.pem" -signature <(base64 -d "$z.sig256") "$z"
           # Contents: the source notice is in, and no sing-box rule set (srss) ships.
           unzip -Z1 "$z" > "$RUNNER_TEMP/list.txt"
           grep -q '^Glide/Licenses/SOURCE.txt$' "$RUNNER_TEMP/list.txt" || { echo "$z: Licenses/SOURCE.txt missing"; exit 1; }
           if grep -qi -e '[.]srs$' -e '/srss/' "$RUNNER_TEMP/list.txt"; then echo "$z: rule sets (srss) must not ship"; exit 1; fi
           if grep -qi 'EnableLoopback' "$RUNNER_TEMP/list.txt"; then echo "$z: EnableLoopback.exe must not ship"; exit 1; fi
-          # Option B: unless this run was asked to bundle them, the GeoLite-derived data files are not in the package.
-          if [[ "$BUNDLE_GEO" != true ]] && grep -qiE '/(geoip[.]dat|Country[.]mmdb|geoip-only-cn-private[.]dat|geoip[.]metadb)$' "$RUNNER_TEMP/list.txt"; then echo "$z: GeoLite-derived data files must not ship in this build"; exit 1; fi
+          if [[ "$z" != "$data_zip" ]] && grep -qiE '/(geoip[.]dat|Country[.]mmdb|geoip-only-cn-private[.]dat|geoip[.]metadb)$' "$RUNNER_TEMP/list.txt"; then echo "$z: unexpected IP-to-country data in the standard package"; exit 1; fi
         done
         # The source archives that were uploaded are the ones the checksums and the manifest describe.
         find dl -maxdepth 1 -type f \( -name '*-source*.tar.gz' -o -name 'SOURCES-*.json' -o -name 'SHA256SUMS-source-*.txt' \) ! -name '*.sig' -exec cp {} src/ \;
@@ -168,7 +192,7 @@ jobs:
   # Last: only a draft that passed every job above becomes public. The `release` environment is where an
   # approval (required reviewers) can be asked for before that happens.
   publish:
-    if: inputs.release_tag != ''
+    if: inputs.release_tag != '' && inputs.publish_release
     needs: verify-release-sources
     runs-on: ubuntu-latest
     environment: release

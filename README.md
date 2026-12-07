@@ -70,7 +70,7 @@ Switch in under a minute. The installer and the portable zip both include Xray, 
 
 1. **Close v2rayN** if it's running (right-click its tray icon → *Exit*).
 2. **Open Glide.** Accept the offer to import from v2rayN, or click **Add server** and paste a link or subscription address.
-3. **Press the power button.** The first time, Glide may say it needs routing data (about 45 MB) and offer a **Download site lists** button; it downloads them once from public sources on GitHub and keeps them when you update Glide. When it says *Connected*, you're done.
+3. **Press the power button.** If the active profile needs additional routing data, Glide offers a **Download site lists** button and keeps the files across app updates. When it says *Connected*, you're done.
 4. Not connecting? Click **Why can't I connect?** for a guided check.
 
 > [!TIP]
@@ -129,7 +129,7 @@ Glide follows [2dust/v2rayN](https://github.com/2dust/v2rayN): new upstream vers
 - **Auto: fastest server**, one click per subscription, starting on the best-known server so the first seconds don't fail.
 - **Never touches what isn't its own.** Glide won't change a Windows proxy another program set, and won't start on a port another app is using.
 - **Advanced, out of the way.** The Windows proxy modes (Off, On, Unchanged, PAC) and local ports sit in an *Advanced* section with a one-line summary. It opens by itself if you use Unchanged or PAC.
-- **Routing in plain words,** a **Capture all apps (TUN)** switch with an *Administrator* label, and **Choose apps for routing** to send single apps through the proxy or direct. With the Persian interface, the first start suggests settings for Iran.
+- **Routing in plain words,** a **Capture all apps (TUN)** switch with an *Administrator* label, and **Choose apps for routing** to assign Direct or Proxy. Filter to assigned apps, remove a rule to return the app to the active routing profile, or undo the last removal while the profile is unchanged. With the Persian interface, the first start suggests settings for Iran.
 - **Tray menu:** see the status and server, connect or disconnect in one click, and jump to your favourite servers.
 
 </details>
@@ -202,7 +202,7 @@ Besides your servers and subscription addresses, Glide contacts GitHub when you 
 <summary><strong>Why does Glide download routing data the first time?</strong></summary>
 <br>
 
-The IP-to-country lists that routing and server flags use are built from MaxMind GeoLite data and are not included in the download. Attribution is given, but whether the way these lists are republished and fetched satisfies MaxMind's terms has not been confirmed (see THIRD_PARTY_NOTICES.md). Glide offers to download them once from their public upstream sources (about 45 MB) and keeps them when you update. Without a connection Glide still starts; it waits for the download.
+**Standard** is the smaller download and includes the installer and regular portable ZIPs. Glide downloads additional routing data when it needs it. The optional **With Routing Data** x64 portable ZIP, `Glide-windows-x64-with-routing-data.zip`, includes DB-IP-based country and IP routing lists. Some sing-box rule sets and Mihomo data may still download as needed. Both editions use the same Glide build and engines. See [Third-party notices](THIRD_PARTY_NOTICES.md#data-files) for the data sources and licences.
 
 </details>
 
@@ -268,7 +268,7 @@ Built upon [v2rayN](https://github.com/2dust/v2rayN) by [2dust](https://github.c
 - **Engines:** [Xray](https://github.com/XTLS/Xray-core), [sing-box](https://github.com/SagerNet/sing-box), [mihomo](https://github.com/MetaCubeX/mihomo).
 - **Interface:** [Avalonia](https://avaloniaui.net/) and [Semi.Avalonia](https://github.com/irihitech/Semi.Avalonia).
 - **Fonts:** Manrope, Vazirmatn, and JetBrains Mono (SIL Open Font License).
-- **Routing data** (`geosite.dat` is included in the release packages; the other files are downloaded in the app on first use): `geosite.dat` and `geoip.dat` from [Loyalsoldier/v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat) (GPL-3.0, built on [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community), MIT), `Country.mmdb` and `geoip-only-cn-private.dat` from [Loyalsoldier/geoip](https://github.com/Loyalsoldier/geoip) (CC-BY-SA-4.0) and `geoip.metadb` from [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) (GPL-3.0). This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
+- **Routing data:** See [Third-party notices](THIRD_PARTY_NOTICES.md#data-files) for bundled and downloaded data. IP Geolocation by [DB-IP](https://db-ip.com/) in the routing-data edition. This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
 
 ### License
 

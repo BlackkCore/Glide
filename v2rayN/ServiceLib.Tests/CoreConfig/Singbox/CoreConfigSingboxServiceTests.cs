@@ -113,6 +113,91 @@ public class CoreConfigSingboxServiceTests
     }
 
     [Test]
+    [Arguments("prefer_ipv4", false, false)]
+    [Arguments("ipv4_only", true, true)]
+    public async Task GenerateClientConfigContent_TunAppDirect_ShouldAllowBrowserFallbackBeforeSniff(
+        string strategy, bool fakeIp, bool chromeAlreadyProxied)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.TunModeItem.EnableTun = true;
+        config.TunModeItem.EnableIPv6Address = true;
+        config.TunModeItem.Stack = "gvisor";
+        config.RoutingBasicItem.DomainStrategy4Singbox = strategy;
+        config.SimpleDNSItem.FakeIP = fakeIp;
+        config.SimpleDNSItem.FakeIPv6 = fakeIp;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with { IsWindows = true };
+        context.RoutingItem.RuleSet = JsonUtils.Serialize<List<RulesItem>>([
+            new()
+            {
+                Remarks = Global.AppRoutingProxyRemarks,
+                OutboundTag = Global.ProxyTag,
+                Process = chromeAlreadyProxied ? ["firefox.exe", "chrome.exe"] : ["firefox.exe"],
+            },
+            new() { Remarks = Global.AppRoutingDirectRemarks, OutboundTag = Global.DirectTag, Process = ["msedge.exe", "chrome.exe"] },
+        ]);
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+        var rules = cfg.route.rules;
+        var earlyReject = rules.Single(r => r.action == "reject" && r.no_drop == true);
+        var gate = earlyReject.rules![0];
+        await (rules.IndexOf(earlyReject) < rules.FindIndex(r => r.action == "sniff")).Should().BeTrue();
+        await earlyReject.mode.Should().BeEqualTo("and");
+        await gate.inbound!.Single().Should().BeEqualTo("tun");
+        await gate.clash_mode.Should().BeEqualTo(nameof(ERuleMode.Rule));
+        string[] directNames = chromeAlreadyProxied ? ["msedge.exe"] : ["msedge.exe", "chrome.exe"];
+        await gate.process_name!.SequenceEqual(directNames).Should().BeTrue();
+        await gate.network!.Single().Should().BeEqualTo("tcp");
+        await gate.port!.SequenceEqual([80, 443]).Should().BeTrue();
+        await gate.ip_cidr!.Single().Should().BeEqualTo("2000::/3");
+        await gate.default_interface_address!.Single().Should().BeEqualTo("0.0.0.0/0");
+        var ipv6 = earlyReject.rules[1];
+        await ipv6.invert.Should().BeTrue();
+        await ipv6.default_interface_address!.SequenceEqual(["2000::/3", "fc00::/7"]).Should().BeTrue();
+        await rules.Should().Contain(r => r.outbound == Global.DirectTag && r.process_name != null && r.process_name.Contains("msedge.exe"));
+        await rules.Should().Contain(r => r.action == "hijack-dns" && r.type == "logical");
+        await cfg.route.auto_detect_interface.Should().BeTrue();
+        await cfg.dns!.servers.Any(s => s.type == "fakeip" && s.inet6_range != null).Should().BeEqualTo(fakeIp);
+    }
+
+    [Test]
+    [Arguments("TUN disabled")]
+    [Arguments("Non-Windows")]
+    [Arguments("IPv6 capture disabled")]
+    [Arguments("Auto-route disabled")]
+    [Arguments("Sniffing disabled")]
+    [Arguments("Earlier user rule")]
+    public async Task GenerateClientConfigContent_TunAppDirect_ShouldRespectScope(string scenario)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.TunModeItem.EnableTun = scenario != "TUN disabled";
+        config.TunModeItem.EnableIPv6Address = scenario != "IPv6 capture disabled";
+        config.TunModeItem.AutoRoute = scenario != "Auto-route disabled";
+        config.Inbound.First().SniffingEnabled = scenario != "Sniffing disabled";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with { IsWindows = scenario != "Non-Windows" };
+        var rules = new List<RulesItem>();
+        if (scenario == "Earlier user rule")
+        {
+            rules.Add(new() { OutboundTag = Global.BlockTag, Domain = ["full:example.test"] });
+        }
+        rules.Add(new() { Remarks = Global.AppRoutingDirectRemarks, OutboundTag = Global.DirectTag, Process = ["chrome.exe"] });
+        context.RoutingItem.RuleSet = JsonUtils.Serialize(rules);
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+        await cfg.route.rules.Any(r => r.action == "reject" && r.no_drop == true).Should().BeFalse();
+        await cfg.route.rules.Should().Contain(r => r.outbound == Global.DirectTag && r.process_name != null && r.process_name.Contains("chrome.exe"));
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_TunEnabled_ShouldKeepEmbeddedTunRules()
     {
         // The embedded tun rules reject local-network noise (NetBIOS/mDNS, multicast).

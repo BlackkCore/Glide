@@ -5,18 +5,22 @@ import gzip
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 
 V2FLY_RELEASE = "https://github.com/v2fly/geoip/releases/download/202612050636/"
+V2FLY_MIRROR = "https://raw.githubusercontent.com/v2fly/geoip/release/"
+DBIP_FILE = "dbip-country-lite-2026-12.mmdb.gz"
 # Country.mmdb is pinned after decompression, as on DB-IP's download page.
 DATA = {
-    "bin/geoip.dat": (V2FLY_RELEASE + "geoip.dat",
+    "bin/geoip.dat": ((V2FLY_RELEASE + "geoip.dat", V2FLY_MIRROR + "geoip.dat"),
                      "abfb82e23d03573848fd58c2504813a95ad409abec6e2b234f287a69bae54579"),
-    "bin/geoip-only-cn-private.dat": (V2FLY_RELEASE + "geoip-only-cn-private.dat",
+    "bin/geoip-only-cn-private.dat": ((V2FLY_RELEASE + "geoip-only-cn-private.dat",
+                                      V2FLY_MIRROR + "geoip-only-cn-private.dat"),
                                      "8d7156bb28f76e26eed184e39cf3f87e27300f0844086e998f448bb681ed62ba"),
-    "bin/Country.mmdb": ("https://download.db-ip.com/free/dbip-country-lite-2026-12.mmdb.gz",
+    "bin/Country.mmdb": (("https://download.db-ip.com/free/" + DBIP_FILE,
+                          "https://dbip.mirror.framasoft.org/files/" + DBIP_FILE),
                          "83d74f5ddede7aa8a842e4025318f5428e06db969593a9210b92c80b17c09c1d"),
 }
 NOTICE = "Licenses/routing-data/NOTICE.txt"
@@ -34,9 +38,17 @@ def check_digest(name, data, digest):
 
 
 def stage(package):
-    for name, (url, digest) in DATA.items():
-        with urlopen(url, timeout=60) as response:
-            data = response.read(MAX_BYTES + 1)
+    for name, (urls, digest) in DATA.items():
+        for url in urls:
+            try:
+                request = Request(url, headers={"User-Agent": "Glide release packaging"})
+                with urlopen(request, timeout=60) as response:
+                    data = response.read(MAX_BYTES + 1)
+                break
+            except OSError as error:
+                print(f"Could not download {url}: {error}", flush=True)
+        else:
+            raise RuntimeError(f"All download sources failed for {name}")
         if len(data) > MAX_BYTES:
             raise ValueError(f"Download is too large for {name}")
         if url.endswith(".gz"):

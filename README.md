@@ -51,7 +51,7 @@ Everything essential, nothing in your way. Built for the first connection, and t
 
 ## Get started
 
-Switch in under a minute. The installer and the portable zip both include Xray, sing-box and mihomo.
+Switch in under a minute. The installer and portable zips include Xray, sing-box and mihomo. An optional **With Routing Data** x64 portable edition (`Glide-windows-x64-with-routing-data.zip`) is also available on the [Releases](https://github.com/BlackkCore/Glide/releases/latest) page with preloaded DB-IP-based country and IP lists to reduce first-launch downloads.
 
 <div align="center">
 
@@ -129,7 +129,7 @@ Glide follows [2dust/v2rayN](https://github.com/2dust/v2rayN): new upstream vers
 - **Auto: fastest server**, one click per subscription, starting on the best-known server so the first seconds don't fail.
 - **Never touches what isn't its own.** Glide won't change a Windows proxy another program set, and won't start on a port another app is using.
 - **Advanced, out of the way.** The Windows proxy modes (Off, On, Unchanged, PAC) and local ports sit in an *Advanced* section with a one-line summary. It opens by itself if you use Unchanged or PAC.
-- **Routing in plain words,** a **Capture all apps (TUN)** switch with an *Administrator* label, and **Choose apps for routing** to assign Direct or Proxy. Filter to assigned apps, remove a rule to return the app to the active routing profile, or undo the last removal while the profile is unchanged. With the Persian interface, the first start suggests settings for Iran.
+- **Routing in plain words,** a **Capture all apps (TUN)** switch with an *Administrator* label, and redesigned **Split Tunneling** app management (**Choose apps for routing**) to assign Direct or Proxy. View saved assignments at a glance, filter to assigned apps, remove individual rules to return apps to the active routing profile, undo the last removal while the profile is unchanged, or clear all app rules in bulk with confirmation. With the Persian interface, the first start suggests settings for Iran.
 - **Tray menu:** see the status and server, connect or disconnect in one click, and jump to your favourite servers.
 
 </details>
@@ -202,7 +202,7 @@ Besides your servers and subscription addresses, Glide contacts GitHub when you 
 <summary><strong>Why does Glide download routing data the first time?</strong></summary>
 <br>
 
-**Standard** is the smaller download and includes the installer and regular portable ZIPs. Glide downloads additional routing data when it needs it. The optional **With Routing Data** x64 portable ZIP, `Glide-windows-x64-with-routing-data.zip`, includes DB-IP-based country and IP routing lists. Some sing-box rule sets and Mihomo data may still download as needed. Both editions use the same Glide build and engines. See [Third-party notices](THIRD_PARTY_NOTICES.md#data-files) for the data sources and licences.
+**Standard** is the smaller download and includes the installer and regular portable ZIPs, downloading additional routing data on demand. To reduce first-launch downloads, the optional **With Routing Data** x64 portable ZIP (`Glide-windows-x64-with-routing-data.zip`) preloads DB-IP-based country and IP routing lists (some sing-box rule sets and Mihomo data may still download as needed). Both editions use the same Glide build, engines, and features. See [Third-party notices](THIRD_PARTY_NOTICES.md#data-files) for the data sources and licences.
 
 </details>
 

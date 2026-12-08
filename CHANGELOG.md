@@ -2,17 +2,17 @@
 
 All notable changes to Glide. The format follows [Keep a Changelog](https://keepachangelog.com/); versions follow the release tags. Glide is built on [v2rayN](https://github.com/2dust/v2rayN); upstream's own changes are merged in and are not listed here.
 
-## [1.1.2]
+## [1.1.2] - 2026-12-08
 
 ### Added
 
-- An x64 portable edition with DB-IP-based country and routing data. The standard installer and portable packages retain on-demand downloads.
-- Split Tunneling now shows each app's assignment, with search, an assigned-apps filter, individual rule removal, and Undo. The bulk removal action asks for confirmation.
+- An optional **With Routing Data** x64 portable edition (`Glide-windows-x64-with-routing-data.zip`) that preloads DB-IP-based country and IP routing lists (CC BY 4.0 / CC BY-SA 4.0) to reduce first-launch downloads. The standard installer and portable packages retain on-demand downloads.
+- Redesigned Split Tunneling app management: displays each app's saved assignment, with search, an assigned-apps filter, individual rule removal, Undo (while the routing profile is unchanged), and **Remove all app rules** bulk management with confirmation.
 
-### Fixed
+### Changed
 
-- On Windows TUN, Direct apps can fall back to IPv4 when the default interface has IPv4 and lacks a routable IPv6 address. Glide fails the affected IPv6 web connection before TCP sniffing completes the handshake.
-- A removed app rule now visibly falls back to the active routing profile. The app disappears from the assigned-only view and remains discoverable in the full app list.
+- Enhanced Windows TUN Direct routing so Direct-assigned apps fall back smoothly to IPv4 when the default interface has IPv4 and lacks a routable IPv6 address (failing the affected IPv6 web connection before TCP sniffing completes the handshake).
+- Removing an individual app rule immediately returns the app to the active routing profile, clearing it from the assigned-only filter while keeping it discoverable in the full app list.
 
 ## [1.1.1] - 2026-11-25
 
